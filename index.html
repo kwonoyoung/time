@@ -94,9 +94,12 @@ table.cal{width:100%;border-collapse:collapse;table-layout:fixed}
 .stat.money{background:var(--accent-soft);border-color:var(--accent)}
 .stat.money .v{color:var(--accent)}
 .rate input{width:100%;margin-top:4px;font-size:18px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;background:var(--input);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
-.memo{margin-top:12px}
-.memo textarea{width:100%;min-height:64px;background:var(--input);border:1px solid var(--line);border-radius:9px;padding:8px 10px;resize:vertical}
-.memo label{font-size:12px;color:var(--muted)}
+.paycalc{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.paycalc .k0{font-size:12px;color:var(--muted);margin-bottom:8px}
+.paycalc-row{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px}
+.paycalc-row input{width:100%;margin-top:4px;font-size:18px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;background:var(--input);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.paycalc-row input:focus{outline:2px solid var(--accent)}
+@media (max-width:640px){ .paycalc-row{grid-template-columns:1fr 1fr} .paycalc-row .money{grid-column:1/-1} }
 
 h2{font-size:17px;margin:26px 0 10px}
 table.year{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -227,9 +230,13 @@ table.year{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
       <div class="stat money"><div class="k">월 초과근무수당</div><div class="v" id="sumPay">0원</div><div class="x" id="payCalc"></div></div>
     </div>
 
-    <div class="memo">
-      <label for="memo">이 달 메모</label>
-      <textarea id="memo" placeholder="예: 급여작업, 공제내역 확인 등"></textarea>
+    <div class="paycalc">
+      <div class="k0">초과근무수당 계산 (값을 바꿔 바로 계산해 볼 수 있으며 저장되지 않습니다)</div>
+      <div class="paycalc-row">
+        <div class="stat"><div class="k">인정시간</div><input id="pcH" type="text" inputmode="numeric" autocomplete="off" aria-label="인정시간"></div>
+        <div class="stat"><div class="k">시간당 단가 (원)</div><input id="pcR" type="text" inputmode="numeric" autocomplete="off" aria-label="시간당 단가"></div>
+        <div class="stat money"><div class="k">초과근무수당</div><div class="v" id="pcPay">0원</div><div class="x" id="pcNote"></div></div>
+      </div>
     </div>
   </section>
 
@@ -239,8 +246,8 @@ table.year{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
       <label>시간<input id="cA_h" type="number" inputmode="numeric" min="0" placeholder="0"></label>
       <label>분<input id="cA_m" type="number" inputmode="numeric" min="0" placeholder="0"></label>
       <select id="cOp" aria-label="계산 방법">
+        <option value="-" selected>− 빼기</option>
         <option value="+">+ 더하기</option>
-        <option value="-">− 빼기</option>
       </select>
       <label>시간<input id="cB_h" type="number" inputmode="numeric" min="0" placeholder="0"></label>
       <label>분<input id="cB_m" type="number" inputmode="numeric" min="0" placeholder="0"></label>
@@ -486,7 +493,9 @@ function render(){
   if(document.activeElement!==$('rate')) $('rate').value=won(r);
   $('sumPay').textContent=won(payOf(mm.min,r))+'원';
   $('payCalc').textContent=ph.toLocaleString('ko-KR')+'시간 × '+won(r)+'원';
-  if(document.activeElement!==$('memo')) $('memo').value=S.memos[monthKey(y,m)]||'';
+  if(document.activeElement!==$('pcH')) $('pcH').value=ph.toLocaleString('ko-KR');
+  if(document.activeElement!==$('pcR')) $('pcR').value=won(r);
+  runPayCalc();
   renderYear();
   runCalc();
 }
@@ -584,7 +593,17 @@ $('rate').addEventListener('input', function(){
 });
 $('rate').addEventListener('blur', function(){ this.value=won(rateOf(cur.y,cur.m)); });
 $('rate').addEventListener('focus', function(){ this.value=String(rateOf(cur.y,cur.m)); this.select(); });
-$('memo').addEventListener('input', function(){ setVal('memos', monthKey(cur.y,cur.m), this.value||undefined); });
+/* 초과근무수당 계산 (이 달 값으로 채워지며, 직접 바꿔도 저장하지 않음) */
+function numIn(id){ return Math.max(0, parseInt(String($(id).value).replace(/[^0-9]/g,''),10)||0); }
+function runPayCalc(){
+  var h=numIn('pcH'), r=numIn('pcR');
+  $('pcPay').textContent=won(Math.floor(h*r/10)*10)+'원';
+  $('pcNote').textContent=h.toLocaleString('ko-KR')+'시간 × '+won(r)+'원, 10원 미만 절사';
+}
+['pcH','pcR'].forEach(function(id){
+  $(id).addEventListener('input', runPayCalc);
+  $(id).addEventListener('blur', function(){ this.value=numIn(id).toLocaleString('ko-KR'); });
+});
 
 function go(y,m){ if(m<1){m=12;y--;} if(m>12){m=1;y++;} if(y<1950||y>2100) return; cur={y:y,m:m}; render(); }
 $('prev').onclick=function(){ go(cur.y,cur.m-1); };
@@ -694,13 +713,7 @@ async function exportXlsx(){
     });
     r+=4;
 
-    // 메모·기준
-    var memo=S.memos[monthKey(y,m)];
-    if(memo){
-      ws.mergeCells('A'+r+':H'+r);
-      var mc=ws.getCell('A'+r); mc.value='메모: '+memo; mc.font={name:FONT,size:10}; mc.alignment={wrapText:true,vertical:'top'};
-      ws.getRow(r).height=Math.min(120,16*(memo.split('\n').length+1)); r++;
-    }
+    // 기준
     ws.mergeCells('A'+r+':H'+r);
     var nc=ws.getCell('A'+r);
     nc.value='※ 월 수당 = 월 합계 중 시간 단위(최대 57시간) × 단가 (분 단위 제외), 10원 미만 절사. 월 초과근무 합계는 실제 누적 시간을 표시합니다.';
