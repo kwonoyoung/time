@@ -5,29 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>초과근무 관리 달력</title>
 <meta name="description" content="만년 달력 기반 초과근무 시간 누적 및 월 초과근무수당 계산">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preload" href="fonts/GmarketSansMedium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/GmarketSansBold.woff2" as="font" type="font/woff2" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
-  --bg:#f4f5f7; --card:#ffffff; --ink:#1d2330; --muted:#6b7280; --line:#e3e6eb; --soft:#f8f9fb;
-  --sun:#d9363e; --sat:#2563eb; --hol-bg:#fdf1f1; --sat-bg:#f1f5fe; --accent:#0f766e; --accent-soft:#e6f4f2;
-  --input:#ffffff; --today:#f59e0b; --warn:#b45309; --warn-soft:#fef3c7; --shadow:0 8px 30px rgba(0,0,0,.12);
+  /* 템플릿 색: 민트 #65C3C3 · 브라운 #5C3D3B · 옐로 #FCC757 · 오렌지 */
+  --bg:#65c3c3; --card:#ffffff; --ink:#5c3d3b; --muted:#8a6c69; --line:#eadfd6; --soft:#fff9ec;
+  --sun:#d63a2f; --sat:#2f6fd6; --hol-bg:#fff0ec; --sat-bg:#eef7f7; --accent:#c2410c; --accent-soft:#fff3d4;
+  --input:#ffffff; --today:#ff6600; --warn:#b45309; --warn-soft:#fde9b8; --shadow:0 8px 30px rgba(60,40,38,.25);
+  --brown:#5c3d3b; --yellow:#fcc757; --mint:#65c3c3; --onbg:#3d2826; --btn:#ffffff;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#14171d; --card:#1c2028; --ink:#e7e9ee; --muted:#9aa3b2; --line:#2c323d; --soft:#222731;
-    --sun:#f2737a; --sat:#7aa7ff; --hol-bg:#2a1d20; --sat-bg:#1b2233; --accent:#4fd1c0; --accent-soft:#16302d;
-    --input:#14171d; --today:#fbbf24; --warn:#fbbf24; --warn-soft:#3a2f12; --shadow:0 8px 30px rgba(0,0,0,.5);
+    --bg:#1f3434; --card:#2b2321; --ink:#fbeedd; --muted:#c3aea6; --line:#4a3a37; --soft:#352b29;
+    --sun:#ff8a80; --sat:#8ab4ff; --hol-bg:#3a2826; --sat-bg:#263434; --accent:#fcc757; --accent-soft:#3d3220;
+    --input:#221c1a; --today:#ff9a4d; --warn:#fcc757; --warn-soft:#3d3220; --shadow:0 8px 30px rgba(0,0,0,.5);
+    --brown:#8a6a60; --onbg:#fbeedd; --btn:#352b29;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#14171d; --card:#1c2028; --ink:#e7e9ee; --muted:#9aa3b2; --line:#2c323d; --soft:#222731;
-  --sun:#f2737a; --sat:#7aa7ff; --hol-bg:#2a1d20; --sat-bg:#1b2233; --accent:#4fd1c0; --accent-soft:#16302d;
-  --input:#14171d; --today:#fbbf24; --warn:#fbbf24; --warn-soft:#3a2f12; --shadow:0 8px 30px rgba(0,0,0,.5);
+  --bg:#1f3434; --card:#2b2321; --ink:#fbeedd; --muted:#c3aea6; --line:#4a3a37; --soft:#352b29;
+  --sun:#ff8a80; --sat:#8ab4ff; --hol-bg:#3a2826; --sat-bg:#263434; --accent:#fcc757; --accent-soft:#3d3220;
+  --input:#221c1a; --today:#ff9a4d; --warn:#fcc757; --warn-soft:#3d3220; --shadow:0 8px 30px rgba(0,0,0,.5);
+  --brown:#8a6a60; --onbg:#fbeedd; --btn:#352b29;
 }
+@font-face{font-family:"GmarketSans";font-weight:300;font-display:swap;src:url(fonts/GmarketSansLight.woff2) format("woff2")}
+@font-face{font-family:"GmarketSans";font-weight:400;font-display:swap;src:url(fonts/GmarketSansMedium.woff2) format("woff2")}
+@font-face{font-family:"GmarketSans";font-weight:500;font-display:swap;src:url(fonts/GmarketSansMedium.woff2) format("woff2")}
+@font-face{font-family:"GmarketSans";font-weight:600;font-display:swap;src:url(fonts/GmarketSansBold.woff2) format("woff2")}
+@font-face{font-family:"GmarketSans";font-weight:700;font-display:swap;src:url(fonts/GmarketSansBold.woff2) format("woff2")}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:GmarketSans,Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px 48px}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 14px}
 h1{font-size:22px;margin:0;letter-spacing:-.02em}
@@ -144,6 +154,45 @@ table.year{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 .calc-out{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .calc-out .stat .v{font-size:20px}
 @media (max-width:640px){ .calc-out{grid-template-columns:1fr} .calc-row select{min-width:70px} }
+
+/* ===== 템플릿 스타일 (게임패드 PPT: 굵은 브라운 테두리, 옐로 바, 알약 버튼) ===== */
+body{letter-spacing:-.01em}
+.savebar{background:var(--yellow);border-bottom:3px solid var(--brown);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.savebar .who{color:var(--brown)}
+.status{background:#fff;color:var(--brown);border:2px solid var(--brown)}
+.status.local{background:#fff;color:var(--brown)}
+.status.dirty{background:#ff6600;color:#fff;border-color:var(--brown)}
+header h1{color:var(--onbg);font-weight:700;font-size:24px}
+header .sub{color:var(--onbg);opacity:.85}
+h2{color:var(--onbg)}
+.card{border:3px solid var(--brown);border-radius:20px;box-shadow:0 6px 0 rgba(60,40,38,.22)}
+.card + .card,.calc{margin-top:16px}
+button{background:var(--btn);border:2px solid var(--brown);border-radius:999px;padding:7px 14px;font-weight:500}
+button:hover{border-color:var(--brown);background:var(--accent-soft)}
+button.primary,.savebar #saveBtn{background:var(--brown);border-color:var(--brown);color:#fff;font-weight:700}
+.savebar #saveBtn:disabled{opacity:.55}
+button.on{background:var(--yellow);border-color:var(--brown);color:var(--brown)}
+select,.field{border:2px solid var(--brown);border-radius:999px;padding:7px 12px}
+.toolbar select{font-weight:700}
+.cal th{border-bottom:2px solid var(--brown);font-weight:700}
+.cal td{border-color:var(--line)}
+.tbtn{border-radius:999px;font-weight:500}
+.tbtn.has{background:var(--yellow);border:2px solid var(--brown);color:var(--brown)}
+.stat{border:2px solid var(--line);border-radius:16px}
+.stat.money{background:var(--accent-soft);border:2px solid var(--brown)}
+.stat .v{font-weight:700}
+.rate input,.paycalc-row input,.calc-row input,.calc-row select{border:2px solid var(--line);border-radius:12px}
+.rate input:focus,.paycalc-row input:focus,.calc-row input:focus,.calc-row select:focus{outline:none;border-color:var(--brown);box-shadow:0 0 0 3px var(--yellow)}
+.calc h3{display:inline-block;background:var(--yellow);color:#5c3d3b;border:2px solid var(--brown);border-radius:999px;padding:4px 14px;font-size:15px}
+.paycalc{border-top:2px dashed var(--line)}
+.year th{color:var(--muted);border-bottom:2px solid var(--brown)}
+.year tr.cur{background:var(--accent-soft)}
+.year tfoot td{border-top:3px solid var(--brown)}
+.sheet{border:3px solid var(--brown);border-radius:20px}
+.hm input{border:2px solid var(--line);border-radius:14px}
+.chips button{background:var(--soft)}
+.toast{background:var(--brown);border:2px solid var(--yellow)}
+.foot .note{color:var(--onbg)}
 
 @media (max-width:640px){
   .wrap{padding:0 10px 40px}
